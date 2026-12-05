@@ -1,5 +1,7 @@
 # Sweet Bags
 
+[![CI](https://github.com/ASamad150821/GiftSweetsBagApplication/actions/workflows/ci.yml/badge.svg)](https://github.com/ASamad150821/GiftSweetsBagApplication/actions/workflows/ci.yml)
+
 A storefront for a single product: the Sweet Surprise Gift Bag — a bag filled with a random
 assortment of sweets, finished with a personalised kind-message label.
 
@@ -82,3 +84,11 @@ cd server && npm run test
 
 If you see `Database "giftbags_test" does not exist`, the one-time setup above hasn't been run
 yet on this machine.
+
+GitHub Actions runs the same suite on every push and pull request against a throwaway Postgres 16
+container, and also type-checks and builds the front end (see
+[.github/workflows/ci.yml](.github/workflows/ci.yml)).
+
+## Licence
+
+[MIT](LICENSE) © 2026 Mohammed Samad
