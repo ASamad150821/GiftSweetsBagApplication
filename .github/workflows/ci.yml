@@ -1,0 +1,71 @@
+# Continuous integration: runs on every push and every pull request.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# The workflow only needs to read the repo contents.
+permissions:
+  contents: read
+
+jobs:
+  api-tests:
+    name: API tests (Vitest)
+    runs-on: ubuntu-latest
+
+    # A throwaway Postgres 16 container (same major version as docker-compose.yml).
+    # The tests need a real database; they truncate it between tests.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: giftbags
+          POSTGRES_PASSWORD: giftbags
+          POSTGRES_DB: giftbags_test # database name must contain "test" (tests/setup.ts checks)
+        ports:
+          - 5432:5432
+        # Wait until Postgres accepts connections before the steps start.
+        options: >-
+          --health-cmd "pg_isready -U giftbags"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # Runs every command below from server/ unless a step says otherwise.
+    defaults:
+      run:
+        working-directory: server
+
+    # Dummy values only - no real secrets. Set at job level so every step sees them.
+    env:
+      DATABASE_URL: postgresql://giftbags:giftbags@localhost:5432/giftbags_test # used by prisma migrate
+      TEST_DATABASE_URL: postgresql://giftbags:giftbags@localhost:5432/giftbags_test # used by Vitest
+      JWT_SECRET: ci-only-dummy-secret-not-used-anywhere-else # must be 16+ chars (env.ts)
+      CORS_ORIGIN: http://localhost:5173 # required by env.ts
+
+    steps:
+      - uses: actions/checkout@v6 # get the code
+      - uses: actions/setup-node@v6 # install Node and cache npm downloads
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci # exact install from the lockfile
+      - run: npx prisma generate # build the typed Prisma client
+      - run: npx prisma migrate deploy # create the tables in the empty test database
+      - run: npm test # vitest run
+
+  frontend-build:
+    name: Front-end build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm # lockfile is at the repo root
+      - run: npm ci
+      - run: npx tsc -b # type-check only (build is configured to emit nothing)
+      - run: npx vite build # production bundle into dist/
