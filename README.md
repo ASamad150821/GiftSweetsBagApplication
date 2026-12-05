@@ -33,6 +33,17 @@ See [TUTORIAL.md](TUTORIAL.md) for how the frontend was built and
 [TUTORIAL_BACKEND.md](TUTORIAL_BACKEND.md) for how the backend was built — both walk through the
 project step by step so you can rebuild it yourself.
 
+## Project layout
+
+```
+src/                 React front end (pages, components, Zustand store, helpers)
+server/src/          Express API (routes, auth, validation)
+server/prisma/       Prisma schema and database migrations
+server/tests/        Vitest + Supertest API tests
+docker-compose.yml   Local Postgres
+.github/workflows/   CI pipeline
+```
+
 ## Run it locally
 
 ```bash
